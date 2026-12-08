@@ -145,8 +145,9 @@ def send_message_blocking(command, timeout=None):
         # Make sure client is disconnected
         if sio.connected:
             sio.disconnect()
-        # Wait for the thread to finish (should be quick after disconnect)
-        client_thread.join(timeout=1)
+        # The thread is a daemon and python-socketio's wait() loop sleeps 1s before exiting, so joining for up to 1s added ~1s
+        # to EVERY call. The response is already in hand, so do not wait for it.
+        client_thread.join(timeout=0.02)
 
 class AppError(Exception):
     pass
