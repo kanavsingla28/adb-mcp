@@ -22,6 +22,7 @@
  */
 
 const { action } = require("photoshop");
+const { hasActiveSelection } = require("./utils");
 
 const {
     selectLayer,
@@ -305,6 +306,17 @@ const createGradientLayerStyle = async (command) => {
                 },
             },
         ];
+
+        // A gradient fill layer made through batchPlay covers the whole canvas even when a selection is active.
+        // Mask it with the selection so the gradient only shows inside it (the new fill layer is already selected).
+        if (hasActiveSelection()) {
+            commands.push({
+                _obj: "make",
+                at: { _enum: "channel", _ref: "channel", _value: "mask" },
+                new: { _class: "channel" },
+                using: { _enum: "userMaskEnabled", _value: "revealSelection" },
+            });
+        }
 
         await action.batchPlay(commands, {});
     });

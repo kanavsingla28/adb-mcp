@@ -376,6 +376,70 @@ const selectRectangle = async (command) => {
     });
 };
 
+
+// Rounded-corner selection. Photoshop ignores corner radii on a plain rectangular selection, so we draw a
+// temporary rounded-rectangle shape, load its vector mask as the selection, and delete the shape.
+// The temp layer is created first so the shape never replaces (converts) the caller's active layer.
+const selectRoundedRectangle = async (command) => {
+    const options = command.options;
+    const b = options.bounds;
+    const u = (v) => ({ _unit: "pixelsUnit", _value: v });
+    const r = Math.max(
+        0,
+        Math.min(options.radius, Math.floor((b.right - b.left) / 2), Math.floor((b.bottom - b.top) / 2))
+    );
+
+    await execute(async () => {
+        const tmp = await app.activeDocument.createPixelLayer({ name: "_tmp_rounded_selection" });
+        selectLayer(tmp, true);
+
+        await action.batchPlay(
+            [
+                {
+                    _obj: "make",
+                    _target: [{ _ref: "contentLayer" }],
+                    using: {
+                        _obj: "contentLayer",
+                        type: {
+                            _obj: "solidColorLayer",
+                            color: { _obj: "RGBColor", red: 0, grain: 0, blue: 0 },
+                        },
+                        shape: {
+                            _obj: "rectangle",
+                            unitValueQuadVersion: 1,
+                            top: u(b.top),
+                            left: u(b.left),
+                            bottom: u(b.bottom),
+                            right: u(b.right),
+                            topRight: u(r),
+                            topLeft: u(r),
+                            bottomLeft: u(r),
+                            bottomRight: u(r),
+                        },
+                    },
+                },
+                {
+                    _obj: "set",
+                    _target: [{ _ref: "channel", _property: "selection" }],
+                    to: {
+                        _ref: [
+                            { _ref: "path", _enum: "path", _value: "vectorMask" },
+                            { _ref: "layer", _enum: "ordinal", _value: "targetEnum" },
+                        ],
+                    },
+                    version: 1,
+                    vectorMaskParams: true,
+                },
+                {
+                    _obj: "delete",
+                    _target: [{ _ref: "layer", _enum: "ordinal", _value: "targetEnum" }],
+                },
+            ],
+            {}
+        );
+    }, "Select rounded rectangle");
+};
+
 const invertSelection = async (command) => {
 
     if (!app.activeDocument.selection.bounds) {
@@ -406,6 +470,7 @@ const commandHandlers = {
     selectPolygon,
     selectEllipse,
     selectRectangle,
+    selectRoundedRectangle,
     invertSelection
 };
 

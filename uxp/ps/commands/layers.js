@@ -665,6 +665,32 @@ const createSingleLineTextLayer = async (command) => {
     });
 };
 
+
+// Line spacing (leading, in points) and letter spacing (tracking, 1/1000 em) for a whole text layer.
+const setTextStyle = async (command) => {
+    const options = command.options;
+    const layer = findLayer(options.layerId);
+
+    if (!layer) {
+        throw new Error(`setTextStyle : Could not find layerId : ${options.layerId}`);
+    }
+    if (layer.kind.toUpperCase() != constants.LayerKind.TEXT.toUpperCase()) {
+        throw new Error(`setTextStyle : layerId ${options.layerId} is not a text layer`);
+    }
+
+    await execute(async () => {
+        selectLayer(layer, true);
+        const style = layer.textItem.characterStyle;
+        if (options.leading != null) {
+            style.autoLeading = false;
+            style.leading = options.leading;
+        }
+        if (options.tracking != null) {
+            style.tracking = options.tracking;
+        }
+    }, "Set text style");
+};
+
 const createPixelLayer = async (command) => {
     let options = command.options;
 
@@ -976,6 +1002,7 @@ const commandHandlers = {
     createMultiLineTextLayer,
     createSingleLineTextLayer,
     createPixelLayer,
+    setTextStyle,
 };
 
 module.exports = {

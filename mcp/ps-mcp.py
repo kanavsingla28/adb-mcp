@@ -24,6 +24,7 @@ from mcp.server.fastmcp import FastMCP, Image
 from core import init, sendCommand, createCommand
 from fonts import list_all_fonts_postscript
 import numpy as np
+from typing import Optional
 import base64
 import socket_client
 import sys
@@ -955,6 +956,49 @@ def create_single_line_text_layer(
         "fontName":postscript_font_name,
         "textColor":text_color,
         "blendMode":blend_mode
+    })
+
+    return sendCommand(command)
+
+@mcp.tool()
+def select_rounded_rectangle(
+    bounds:dict = {"top": 0, "left": 0, "bottom": 100, "right": 100},
+    radius:int = 20
+    ):
+    """Creates a rectangular selection with rounded corners (replaces the current selection).
+    Use it before fill_selection, create_gradient_layer_style or add_layer_mask_from_selection to get rounded
+    buttons, cards, gradients or image masks. Leaves no layers behind and does not change the active layer.
+
+    Args:
+        bounds (dict): top, left, bottom, right in pixels (canvas coordinates, y grows downward).
+        radius (int): Corner radius in pixels. Clamped to half of the shorter side.
+    """
+
+    command = createCommand("selectRoundedRectangle", {
+        "bounds":bounds,
+        "radius":radius
+    })
+
+    return sendCommand(command)
+
+@mcp.tool()
+def set_text_style(
+    layer_id:int,
+    leading:Optional[float] = None,
+    tracking:Optional[int] = None
+    ):
+    """Sets line spacing and/or letter spacing for the whole of a text layer.
+
+    Args:
+        layer_id (int): ID of the text layer.
+        leading (float, optional): Line spacing in points (e.g. font size 80 with leading 90 = tight; 120 = airy).
+        tracking (int, optional): Letter spacing in 1/1000 em (0 = default, 50 = slightly open, -20 = tight).
+    """
+
+    command = createCommand("setTextStyle", {
+        "layerId":layer_id,
+        "leading":leading,
+        "tracking":tracking
     })
 
     return sendCommand(command)
